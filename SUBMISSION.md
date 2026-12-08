@@ -5,9 +5,9 @@
 - **Assessment:** Ajaia LLC — AI-Native Full Stack Developer Assignment
 - **Product Name:** Ajaia Docs
 - **Tech Stack:** Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, Tiptap v3, Zod, Supabase (Auth + PostgreSQL + RLS), Vitest
-- **Live Application URL:** `<PASTE_VERCEL_URL_HERE>`
+
 - **Repository URL:** https://github.com/nivea-srivastava/Ajaia_Docs
-- **Walkthrough Video URL (3–5 min):** `<PASTE_LOOM_OR_YOUTUBE_URL_HERE>`
+
 
 ---
 
