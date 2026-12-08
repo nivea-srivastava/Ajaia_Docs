@@ -10,7 +10,7 @@ A lightweight collaborative rich-text document editor inspired by Google Docs, N
 - **Document Management Dashboard:** Create, rename, and delete documents (with confirmation), search by title or owner, sort (`Last modified`, `Title A–Z`, `Newest created`), view relative/exact timestamps, and browse **Recent**, **My Documents**, and **Shared With Me** separately.
 - **Tiptap Rich Text Editor:** Headings (`H1`–`H3`), Paragraphs, Bold, Italic, Underline, Bullet & Numbered Lists, Text Alignment (`left`, `center`, `right`), and Undo/Redo. Persists structured Tiptap JSON (`JSONB`) in PostgreSQL.
 - **Optimistic-Concurrency Autosave:** Debounced (`800ms`) + `Cmd/Ctrl+S` saving with serialized single-flight queueing, atomic `version` checking, `Saving...` / `Saved` / `Save error · Retry` indicators, and `409 Conflict` detection with one-click reload.
-- **Safe File Import (`.txt` & `.md`):** Client-side validation of file extension, MIME type, file size (max 1 MB), and binary null bytes; converts Markdown via `marked` AST tokens into Tiptap JSON using the filename as the initial title.
+- **Safe File Import (`.txt` & `.md`):** Clearly states supported formats in the UI and validates extension, MIME type, file size (max 1 MB), and binary null bytes; converts Markdown via `marked` AST tokens into Tiptap JSON using the filename as the initial title. *(Unsupported formats such as `.pdf` or `.docx` are rejected with a clear validation message.)*
 - **Role-Based Document Sharing:** Owners can share documents by exact registered user email (`viewer` or `editor`), update roles, and revoke access. Enforced at the UI, Next.js server, and PostgreSQL RLS + trigger levels.
 
 ---
