@@ -1,41 +1,40 @@
-# AI Workflow & Engineering Log — Ajaia Docs
+# AI-Native Workflow Note — Ajaia Docs
 
 ## 1. AI Tools Used
-- **Antigravity AI Coding Agent (Gemini):** Used across architecture design, database schema & RLS authoring, Next.js App Router implementation, Tiptap integration, Vitest/RTL test creation, and documentation.
+- **Antigravity AI Coding Agent (Gemini):** Used as a pair-programming and architecture assistant across planning, SQL migration authoring, Next.js App Router implementation, Tiptap integration, Vitest/React Testing Library test authoring, and documentation.
 
 ---
 
-## 2. Tasks AI Assisted With
-1. **System Architecture & Planning:** Designed the modular monolith layout, PostgreSQL schema, non-recursive RLS strategy, and optimistic concurrency flow before writing implementation code.
-2. **Database & Security Migrations:** Generated [`0001_initial_schema.sql`](supabase/migrations/0001_initial_schema.sql) and [`0002_rls_and_functions.sql`](supabase/migrations/0002_rls_and_functions.sql) with `SECURITY DEFINER` helpers, `search_path` hardening, and trigger-based DB enforcement.
-3. **Full-Stack Implementation:** Built Supabase SSR auth, Next.js 16 `proxy.ts`, Server Actions, `PATCH/GET /api/documents/[id]`, Tiptap editor + toolbar, `useAutosave` hook, `marked`-based `.txt`/`.md` importer, Dashboard UI, and Share modal.
-4. **Testing & Verification:** Authored 7 unit test files (35 unit tests) and 1 live Supabase RLS integration test suite (6 tests), and ran `tsc --noEmit`, `eslint`, `vitest run`, `next build`, and live `next start` HTTP verification.
+## 2. Where AI Materially Sped Up My Work
+1. **Upfront Architecture & Schema Planning:** Rapidly structured the modular monolith boundaries, normalized PostgreSQL schema (`profiles`, `documents`, `document_shares`), and non-recursive `SECURITY DEFINER` RLS helper design before writing code.
+2. **Boilerplate & UI Primitives:** Accelerated scaffolding of Next.js App Router pages, Zod validation schemas, accessible shadcn-style UI primitives (`Dialog`, `ConfirmDialog`, `Toaster`, loading skeletons), and responsive Dashboard/Editor layouts.
+3. **Test Suite Coverage:** Helped quickly build 41 automated tests (35 unit/component tests + 6 live Supabase PostgreSQL RLS integration tests) covering auth validation, optimistic concurrency, XSS-safe Markdown import, and role isolation.
 
 ---
 
-## 3. Important Changes & Engineering Decisions Caught During Review
+## 3. What AI-Generated Output I Changed or Rejected
+Rather than accepting generated code blindly, several issues were caught, modified, or rejected during review and testing:
 
-Several subtle framework and concurrency bugs were identified and corrected through code inspection, compiler checks, and testing rather than accepted blindly:
-
-1. **Next.js 16 Breaking Conventions (`AGENTS.md` check):**
-   - `create-next-app` installed Next.js `16.5.1`, which deprecates `middleware.ts` in favor of `src/proxy.ts` (`export async function proxy(...)`) and enabled `cacheComponents: true` by default. We inspected `node_modules/next/dist/docs/` and migrated to `src/proxy.ts`, adjusted `next.config.ts`, and added `export const dynamic = "force-dynamic"` on auth-gated pages after noticing `next build` statically prerendered `/dashboard` when `.env.local` was absent.
-2. **`@supabase/supabase-js` v2.120 Type Inference Fix:**
-   - Initial `interface` definitions in `src/types/database.ts` caused PostgREST client queries to resolve table rows to `never`. Converting row/schema types to TypeScript `type` aliases with `__InternalSupabase: { PostgrestVersion: "12" }` restored full strict end-to-end typing with zero `any` casts.
-3. **Tiptap v3 `StarterKit` Extension Overlap:**
-   - Checking `node_modules/@tiptap/starter-kit/dist/index.d.ts` revealed that Tiptap v3's `StarterKit` already bundles `Underline` and `UndoRedo`. Avoiding duplicate extension registration prevented runtime extension collision warnings.
-4. **Editor Rename vs. Pending Autosave & `Escape` Blur Bug:**
-   - During Phase 5 review, two subtle bugs were caught in `document-editor.tsx`:
-     - Pressing `Escape` in the title input blurred the input before React state settled, which could still invoke `commitRename()`. Fixed with `skipNextBlurCommitRef`.
-     - Calling `resetVersion()` after a rename cleared queued body edits in `useAutosave`. Added `syncVersion()` and flushed pending body edits before renaming.
-5. **React 19 Compiler ESLint Rules:**
-   - Replaced `useEffect` state resets in dialogs and self-referential `useCallback` recursion in `useAutosave` with `onOpenChange` handlers, `key` resets, and a clean `while` loop drain.
+1. **Rejected Naive `middleware.ts` & Default Next.js 16 Caching:**
+   - `create-next-app` installed Next.js `16.5.1`, which deprecated `middleware.ts` in favor of `src/proxy.ts` and turned on `cacheComponents: true`. Inspecting the installed Next.js 16 docs and build output showed `/dashboard` was statically prerendered when `.env.local` was missing. I switched to `src/proxy.ts`, removed `cacheComponents`, and added `export const dynamic = "force-dynamic"` on auth-gated pages.
+2. **Hardened RLS Helper Signatures:**
+   - Rejected passing client-supplied `p_user_id` parameters into `SECURITY DEFINER` SQL functions. Changed all helpers (`is_document_owner`, `has_document_access`, `can_view_profile`) to derive `auth.uid()` internally, locked `SET search_path = public, pg_temp`, and restricted `EXECUTE` grants from `PUBLIC` and `anon`.
+3. **Rejected UI-Only Editor Restrictions:**
+   - Added a PostgreSQL `BEFORE UPDATE` trigger (`trg_documents_before_update`) so non-owner editors are blocked at the database layer from renaming `title` or altering `owner_id`, even if someone calls PostgREST directly.
+4. **Fixed Supabase v2.120 TypeScript `never` Resolution:**
+   - Initial `interface`-based table types caused PostgREST queries to resolve to `never`. Replaced them with `type` aliases and `__InternalSupabase: { PostgrestVersion: "12" }` for strict end-to-end typing with zero `any` casts.
+5. **Fixed Subtle Editor & Concurrency Bugs:**
+   - Removed duplicate `Underline` registration after verifying Tiptap v3 `StarterKit` already bundles `Underline` and `UndoRedo`.
+   - Fixed an `Escape`-key blur bug where canceling an inline title edit still committed the rename on blur.
+   - Fixed a potential data-loss bug where renaming a document cleared queued body edits in `useAutosave`; added `syncVersion()` and flushed pending edits prior to rename.
+   - Replaced `useEffect` state resets in dialogs and self-referential `useCallback` recursion in `useAutosave` to satisfy React 19 Compiler ESLint rules.
+6. **Fixed Windows Node.js `undici` Connect Timeout:**
+   - Diagnosed `TypeError: fetch failed` (`UND_ERR_CONNECT_TIMEOUT`) on local Windows Node.js 26 `fetch` against Supabase Auth and added a lightweight `node:https` server transport (`src/lib/supabase/server-fetch.ts`) for reliable SSR/Server Action connectivity.
 
 ---
 
-## 4. Verification Approach
-
-- **Static Analysis:** `npm run typecheck` (`tsc --noEmit`) and `npm run lint` (`eslint`) enforced after every phase.
-- **Automated Tests (`npm run test`):**
-  - 35 unit & component tests passing across validation, SQL security invariants, service-layer authorization, `useAutosave` concurrency/conflicts, Tiptap formatting & viewer restrictions, `.txt`/`.md` import + XSS neutralization, and Dashboard UI.
-  - 6 live Supabase RLS integration tests (`tests/integration/supabase-rls.test.ts`) ready to run against a real Supabase project once `.env.local` credentials are supplied (honestly reported as skipped while `.env.local` is unconfigured).
-- **Build & Runtime:** Verified `npm run build` and started `npx next start` to test HTTP status codes and unauthenticated redirects on `/api/health`, `/login`, `/signup`, `/dashboard`, `/documents/[id]`, and `/api/documents/[id]`.
+## 4. How I Verified Correctness, UX Quality, and Reliability
+- **Static & Build Verification:** Ran `npm run typecheck` (`tsc --noEmit`), `npm run lint` (`eslint`), and `npm run build` (`next build`) after every milestone — all passing with 0 errors.
+- **Automated Unit & Component Tests:** Verified 35 Vitest + React Testing Library tests covering auth schemas, SQL security invariants, service authorization, `useAutosave` debouncing/queueing/`409` conflicts, Tiptap formatting & viewer read-only UI, Dashboard filtering/dialogs, and `.txt`/`.md` validation + XSS neutralization.
+- **Live Database RLS Verification:** Executed all 6 live Supabase integration tests (`tests/integration/supabase-rls.test.ts`) against a real hosted Supabase PostgreSQL instance, verifying anonymous isolation, private document isolation, exact-email owner lookup, viewer write blocking, editor content-only updates with atomic version increments, and access revocation (`41/41` tests passing).
+- **Manual End-to-End Flow Verification:** Tested signup, login, document creation, inline rename, rich-text formatting persistence across refresh, file import validation, and multi-user sharing flows in the browser.

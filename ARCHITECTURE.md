@@ -1,4 +1,15 @@
-# Architecture Overview — Ajaia Docs
+# Architecture Note — Ajaia Docs
+
+## 0. What I Prioritized & Why (Timebox Tradeoffs)
+
+Within the 4–6 hour assessment timebox, I prioritized **depth and production reliability** in five core areas rather than shallow coverage of every Google Docs feature:
+
+1. **Real Authentication & Database-Level Authorization (Bonus Stretch: Role-Based Sharing):** Instead of mocked auth or UI-only checks, all access control (`owner`, `editor`, `viewer`) is enforced in PostgreSQL via non-recursive `SECURITY DEFINER` RLS policies and a `BEFORE UPDATE` trigger restricting editors to content-only updates.
+2. **Structured JSON Persistence & Optimistic-Concurrency Autosave:** Tiptap JSONB persistence paired with a debounced single-flight save queue and atomic `version` checking (`WHERE id = $1 AND version = $2`) prevents out-of-order overwrites and surfaces `409 Conflict` reloads cleanly.
+3. **Safe File Import:** Client-side validation (extension, MIME, 1 MB cap, binary null-byte check) and `marked` AST-to-Tiptap JSON conversion ensure `.txt` and `.md` uploads become clean editable documents without raw HTML/XSS injection.
+4. **Deliberate Scope Cuts:** Intentionally deferred real-time multi-cursor CRDTs (Yjs/WebSockets), comment threads, full revision history diffs, and `.docx`/`.pdf` parsing to keep the core product rock-solid, tested, and deployable.
+
+---
 
 ## 1. System Architecture
 
